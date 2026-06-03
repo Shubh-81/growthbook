@@ -110,6 +110,12 @@ function makeContext(): ApiReqContext {
       id: "org_123",
       settings: {},
     },
+    logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+    },
     models: {
       metricGroups: {
         getAll: jest.fn().mockResolvedValue([]),
@@ -210,6 +216,8 @@ function makePlan(
     useCache: true,
     fullRefresh: false,
     settingsForSnapshotMetrics: [] as MetricSnapshotSettings[],
+    incrementalFallbackReason: null,
+    fullRefreshReason: null,
     ...overrides,
   };
 }
@@ -252,6 +260,17 @@ describe("snapshot lifecycle", () => {
       context,
       data: plan.snapshot,
     });
+    expect(context.logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "experiment_snapshot_refresh_planned",
+        experimentId: experiment.id,
+        snapshotId: plan.snapshot.id,
+        runnerKind: plan.runnerKind,
+        incrementalFallbackReason: plan.incrementalFallbackReason,
+        fullRefreshReason: plan.fullRefreshReason,
+      }),
+      "Experiment snapshot refresh planned",
+    );
     expect(resultsQueryRunnerMock).toHaveBeenCalledWith(
       context,
       plan.snapshot,
